@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import AppFooter from './components/AppFooter';
 import AppHeader from './components/AppHeader';
+import LengthMetrics from './components/LengthMetrics';
 import ResultsPanels from './components/ResultsPanels';
 import RunSummary from './components/RunSummary';
 import type { ModelId, ResultRow, ViewMode } from './components/types';
@@ -98,7 +99,9 @@ function App() {
           actualSpecies: label.actual_species,
           predictedSpecies: species?.classification ?? null,
           confidence: species?.confidence_score ?? null,
-          length: length.length,
+          actualLength: label.actual_length_cm,
+          reportedLength: length.length,
+          lengthError: length.length - label.actual_length_cm,
           lengthUnit: length.unit,
           isCorrect:
             !hasInferenceError &&
@@ -175,8 +178,8 @@ function App() {
           <p className="eyebrow">Computer vision benchmark</p>
           <h1 id="page-title">Fish identification results</h1>
           <p className="welcome-copy">
-            Compare each model&apos;s species predictions against the sample
-            labels.
+            Review species predictions and compare reported lengths with
+            measured values.
           </p>
         </div>
 
@@ -206,6 +209,8 @@ function App() {
           totalResults={successfulResults}
           submissionCount={results.length}
         />
+
+        <LengthMetrics results={results} />
 
         <ResultsPanels
           viewMode={viewMode}

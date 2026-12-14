@@ -43,7 +43,7 @@ function ViewControls({
             aria-pressed={viewMode === 'administrator'}
             onClick={() => onViewChange('administrator')}
           >
-            Administrator
+            Staff view
           </button>
         </li>
         {models.map((model) => (
@@ -102,7 +102,7 @@ function ViewControls({
           <span className="note-indicator" aria-hidden="true" />
           {viewMode !== 'administrator'
             ? 'Model aggregate · no fish-level details'
-            : 'Administrator view · all 100 fish'}
+            : 'Staff view · all 100 fish'}
         </p>
       </div>
     </>

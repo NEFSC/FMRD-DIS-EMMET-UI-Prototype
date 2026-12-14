@@ -13,7 +13,9 @@ export type ResultRow = {
   actualSpecies: string;
   predictedSpecies: string | null;
   confidence: number | null;
-  length: number;
+  actualLength: number;
+  reportedLength: number;
+  lengthError: number;
   lengthUnit: string;
   isCorrect: boolean;
   hasInferenceError: boolean;

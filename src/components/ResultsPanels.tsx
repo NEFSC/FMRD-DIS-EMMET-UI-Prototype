@@ -123,7 +123,7 @@ function ResultsTable({ results }: { results: ResultRow[] }) {
         <div className="panel-heading usa-card__header">
           <div>
             <h2 id="results-title">Run predictions</h2>
-            <p>Predicted species compared with the labeled sample.</p>
+            <p>Species predictions and length measurements for each fish.</p>
           </div>
           <span className="result-count">{results.length} results</span>
         </div>
@@ -138,7 +138,9 @@ function ResultsTable({ results }: { results: ResultRow[] }) {
                 <th scope="col">Fish ID</th>
                 <th scope="col">Actual species</th>
                 <th scope="col">Predicted species</th>
-                <th scope="col">Length</th>
+                <th scope="col">Actual length</th>
+                <th scope="col">Reported length</th>
+                <th scope="col">Length error</th>
                 <th scope="col">Confidence</th>
                 <th scope="col">Result</th>
               </tr>
@@ -154,7 +156,14 @@ function ResultsTable({ results }: { results: ResultRow[] }) {
                       : formatSpecies(result.predictedSpecies)}
                   </td>
                   <td>
-                    {result.length} {result.lengthUnit}
+                    {result.actualLength.toFixed(1)} {result.lengthUnit}
+                  </td>
+                  <td>
+                    {result.reportedLength.toFixed(1)} {result.lengthUnit}
+                  </td>
+                  <td>
+                    {result.lengthError > 0 ? '+' : ''}
+                    {result.lengthError.toFixed(1)} {result.lengthUnit}
                   </td>
                   <td>
                     {result.confidence === null

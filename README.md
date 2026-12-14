@@ -44,14 +44,19 @@ batch contains 100 submissions with `method`, species classification and
 confidence, length in centimeters, and errors. The model and run are encoded in
 `run_id` (for example, `batch_9942_cvision_run_1`).
 
-Ground-truth species labels used for comparison are kept separately in
+Ground-truth species and actual length measurements (in centimeters) are kept
+separately in
 [`src/data/fish-test-labels.json`](./src/data/fish-test-labels.json), so the
-results file keeps the API contract shape. Synthetic run durations are in
+results file keeps the API contract shape. Reported lengths vary by synthetic
+model and run. The UI reports signed average error (reported minus actual) and
+root mean square error overall and for each actual species. The staff view also
+shows actual, reported, and signed-error lengths for each fish. Synthetic run
+durations are in
 [`src/data/fish-run-metrics.json`](./src/data/fish-run-metrics.json); error rate
 is calculated from submissions where the model could not make an inference.
 Fail rate is calculated from incorrect predictions among successful
 inferences. Each selected run displays PASS at 85% accuracy or higher,
-otherwise it displays FAIL. Data is synthetic. The UI includes an administrator view with
-fish-level results and separate Cvision and IM views with aggregate
+otherwise it displays FAIL. Data is synthetic. The UI includes a staff view
+with fish-level results and separate Cvision and IM views with aggregate
 correct/incorrect counts. The view switch is for prototyping and is not an
 authentication or authorization mechanism.

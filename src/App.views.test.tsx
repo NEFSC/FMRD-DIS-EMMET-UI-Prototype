@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 
 describe('App result views', () => {
@@ -18,7 +18,9 @@ describe('App result views', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('of 98 successful')).toHaveLength(2);
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('table', { name: 'Fish identification results' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/FISH-\d+/)).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Company' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Model' })).toBeNull();
@@ -36,9 +38,13 @@ describe('App result views', () => {
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Administrator' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Staff view' }));
 
-    expect(screen.getAllByRole('row')).toHaveLength(101);
+    expect(
+      within(
+        screen.getByRole('table', { name: 'Fish identification results' }),
+      ).getAllByRole('row'),
+    ).toHaveLength(101);
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveValue(
       'cvision',
     );
@@ -48,6 +54,10 @@ describe('App result views', () => {
     });
 
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveValue('im');
-    expect(screen.getAllByRole('row')).toHaveLength(101);
+    expect(
+      within(
+        screen.getByRole('table', { name: 'Fish identification results' }),
+      ).getAllByRole('row'),
+    ).toHaveLength(101);
   });
 });

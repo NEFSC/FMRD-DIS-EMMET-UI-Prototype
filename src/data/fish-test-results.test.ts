@@ -27,6 +27,11 @@ describe('synthetic fish test results', () => {
         (submission) => submission.actual_species === 'haddock',
       ),
     ).toBe(true);
+    expect(
+      sampleLabels.submissions.every(
+        (submission) => submission.actual_length_cm > 0,
+      ),
+    ).toBe(true);
 
     for (const batch of batches) {
       const metrics = runMetrics.find(
@@ -75,6 +80,7 @@ describe('synthetic fish test results', () => {
         } else {
           expect(speciesResult).toBeUndefined();
         }
+
         expect(lengthResult).toBeDefined();
 
         if (speciesResult?.method === 'species') {
@@ -102,6 +108,17 @@ describe('synthetic fish test results', () => {
         }
       }
     }
+
+    const firstSubmissionLengths = batches.map((batch) =>
+      batch.submissions[0].results.find((result) => result.method === 'length'),
+    );
+    expect(
+      new Set(
+        firstSubmissionLengths.map((result) =>
+          result?.method === 'length' ? result.length : undefined,
+        ),
+      ).size,
+    ).toBeGreaterThan(1);
 
     for (const modelId of ['cvision', 'im']) {
       const modelRuns = batches.filter((batch) =>
