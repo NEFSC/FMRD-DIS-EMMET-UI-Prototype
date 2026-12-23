@@ -60,51 +60,67 @@ function ViewControls({
             </button>
           </li>
         ))}
+        <li className="usa-button-group__item">
+          <button
+            type="button"
+            className={`usa-button ${
+              viewMode === 'comparison' ? '' : 'usa-button--outline'
+            }`}
+            aria-pressed={viewMode === 'comparison'}
+            onClick={() => onViewChange('comparison')}
+          >
+            Compare runs
+          </button>
+        </li>
       </ul>
 
-      <div className="results-toolbar">
-        <div className="filters">
-          {viewMode === 'administrator' && (
+      {viewMode !== 'comparison' && (
+        <div className="results-toolbar">
+          <div className="filters">
+            {viewMode === 'administrator' && (
+              <label className="filter">
+                <span className="usa-label">Model</span>
+                <select
+                  className="usa-select"
+                  aria-label="Model"
+                  value={selectedModelId}
+                  onChange={(event) =>
+                    onModelChange(event.currentTarget.value)
+                  }
+                >
+                  {models.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             <label className="filter">
-              <span className="usa-label">Model</span>
+              <span className="usa-label">Run</span>
               <select
                 className="usa-select"
-                aria-label="Model"
-                value={selectedModelId}
-                onChange={(event) => onModelChange(event.currentTarget.value)}
+                aria-label="Run"
+                value={selectedRunId}
+                onChange={(event) => onRunChange(event.currentTarget.value)}
               >
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name}
+                {modelRuns.map((run) => (
+                  <option key={run.run_id} value={run.run_id}>
+                    {formatRunLabel(run.run_id)}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-
-          <label className="filter">
-            <span className="usa-label">Run</span>
-            <select
-              className="usa-select"
-              aria-label="Run"
-              value={selectedRunId}
-              onChange={(event) => onRunChange(event.currentTarget.value)}
-            >
-              {modelRuns.map((run) => (
-                <option key={run.run_id} value={run.run_id}>
-                  {formatRunLabel(run.run_id)}
-                </option>
-              ))}
-            </select>
-          </label>
+          </div>
+          <p className="dataset-note">
+            <span className="note-indicator" aria-hidden="true" />
+            {viewMode !== 'administrator'
+              ? 'Model aggregate · no fish-level details'
+              : 'Staff view · all 100 fish'}
+          </p>
         </div>
-        <p className="dataset-note">
-          <span className="note-indicator" aria-hidden="true" />
-          {viewMode !== 'administrator'
-            ? 'Model aggregate · no fish-level details'
-            : 'Staff view · all 100 fish'}
-        </p>
-      </div>
+      )}
     </>
   );
 }

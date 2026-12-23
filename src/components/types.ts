@@ -1,7 +1,7 @@
 import type { FishResultsBatch } from '../data/fish-test-contract';
 
 export type ModelId = 'cvision' | 'im';
-export type ViewMode = 'administrator' | ModelId;
+export type ViewMode = 'administrator' | 'comparison' | ModelId;
 
 export type ModelOption = {
   id: ModelId;

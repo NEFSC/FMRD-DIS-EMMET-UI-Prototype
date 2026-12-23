@@ -58,5 +58,13 @@ Fail rate is calculated from incorrect predictions among successful
 inferences. Each selected run displays PASS at 85% accuracy or higher,
 otherwise it displays FAIL. Data is synthetic. The UI includes a staff view
 with fish-level results and separate Cvision and IM views with aggregate
-correct/incorrect counts. The view switch is for prototyping and is not an
-authentication or authorization mechanism.
+correct/incorrect counts. The **Compare runs** view lets users select two or
+more runs and compare identification accuracy, pass/fail, error counts and
+rate, length RMSE, and runtime without exposing fish-level results. The view
+switch is for prototyping and is not an authentication or authorization
+mechanism. The comparison view uses an explicit synthetic company-to-run
+mapping in `src/data/mock-companies.ts`: the Cvision scope contains only
+Cvision runs, and the IM scope contains only IM runs. This demonstrates
+per-company filtering. It is not production tenant isolation; real deployments
+must obtain company identity from authentication and enforce company scoping
+in the API.

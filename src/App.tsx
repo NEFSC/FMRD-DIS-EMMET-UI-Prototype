@@ -4,12 +4,16 @@ import AppHeader from './components/AppHeader';
 import LengthMetrics from './components/LengthMetrics';
 import ResultsPanels from './components/ResultsPanels';
 import RunSummary from './components/RunSummary';
+import RunComparison, {
+  type RunComparisonEntry,
+} from './components/RunComparison';
 import type { ModelId, ResultRow, ViewMode } from './components/types';
 import ViewControls from './components/ViewControls';
 import sampleResults from './data/fish-test-results.json';
 import sampleLabels from './data/fish-test-labels.json';
 import type { FishResultsBatch, FishResult } from './data/fish-test-contract';
 import runMetrics from './data/fish-run-metrics.json';
+import { mockCompanies } from './data/mock-companies';
 
 const passingAccuracyThreshold = 85;
 const batches = sampleResults as FishResultsBatch[];
@@ -20,6 +24,7 @@ const models = [
 
 const initialModelId: ModelId = models[0].id;
 const initialRunId = findFirstRun(initialModelId).run_id;
+const initialComparisonRunIds = mockCompanies[0].runIds.slice(0, 2);
 
 const labelsBySubmissionId = new Map(
   sampleLabels.submissions.map((submission) => [
@@ -49,8 +54,16 @@ function App() {
   const [administratorModelId, setAdministratorModelId] =
     useState<ModelId>(initialModelId);
   const [selectedRunId, setSelectedRunId] = useState(initialRunId);
+  const [selectedComparisonRunIds, setSelectedComparisonRunIds] = useState(
+    initialComparisonRunIds,
+  );
+  const [selectedCompanyId, setSelectedCompanyId] = useState(
+    mockCompanies[0].id,
+  );
   const selectedModelId =
-    viewMode === 'administrator' ? administratorModelId : viewMode;
+    viewMode === 'administrator' || viewMode === 'comparison'
+      ? administratorModelId
+      : viewMode;
   const modelRuns = useMemo(
     () =>
       batches.filter((batch) =>
@@ -69,6 +82,75 @@ function App() {
   const selectedRunMetrics = useMemo(
     () => runMetrics.find((metrics) => metrics.run_id === selectedRunId),
     [selectedRunId],
+  );
+  const comparisonRuns = useMemo<RunComparisonEntry[]>(
+    () =>
+      batches.map((batch) => {
+        let correctCount = 0;
+        let errorCount = 0;
+        let lengthSquaredError = 0;
+
+        for (const submission of batch.submissions) {
+          const label = labelsBySubmissionId.get(submission.submission_id);
+          if (!label) {
+            throw new Error(
+              `Submission references unknown ID "${submission.submission_id}".`,
+            );
+          }
+
+          if (submission.errors.length > 0) {
+            errorCount += 1;
+          } else if (
+            getResult(submission.results, 'species').classification ===
+            label.actual_species
+          ) {
+            correctCount += 1;
+          }
+
+          const length = getResult(submission.results, 'length');
+          lengthSquaredError +=
+            (length.length - label.actual_length_cm) ** 2;
+        }
+
+        const successfulCount = batch.submissions.length - errorCount;
+        const accuracy = successfulCount
+          ? (correctCount / successfulCount) * 100
+          : 0;
+        const runtime = runMetrics.find(
+          (metrics) => metrics.run_id === batch.run_id,
+        );
+        const model = models.find((item) =>
+          batch.run_id.includes(`_${item.id}_run_`),
+        );
+        const company = mockCompanies.find((item) =>
+          item.runIds.includes(batch.run_id),
+        );
+
+        if (!runtime || !model || !company) {
+          throw new Error(
+            `Missing model, runtime, or mock company for "${batch.run_id}".`,
+          );
+        }
+
+        return {
+          runId: batch.run_id,
+          modelName: model.name,
+          companyId: company.id,
+          accuracy,
+          correctCount,
+          incorrectCount: successfulCount - correctCount,
+          errorCount,
+          errorRate: batch.submissions.length
+            ? (errorCount / batch.submissions.length) * 100
+            : 0,
+          lengthRmse: batch.submissions.length
+            ? Math.sqrt(lengthSquaredError / batch.submissions.length)
+            : 0,
+          runtimeSeconds: runtime.runtime_seconds,
+          passed: accuracy >= passingAccuracyThreshold,
+        };
+      }),
+    [],
   );
 
   if (!selectedModel || !selectedRun || !selectedRunMetrics) {
@@ -150,6 +232,11 @@ function App() {
   }, [results]);
 
   const handleViewChange = (view: ViewMode) => {
+    if (view === 'comparison') {
+      setViewMode(view);
+      return;
+    }
+
     const modelId = view === 'administrator' ? administratorModelId : view;
     const firstRun = findFirstRun(modelId);
 
@@ -169,6 +256,27 @@ function App() {
     setSelectedRunId(firstRun.run_id);
   };
 
+  const handleCompanyChange = (companyId: string) => {
+    const company = mockCompanies.find((item) => item.id === companyId);
+    if (!company) {
+      throw new Error(`Unknown company "${companyId}".`);
+    }
+
+    const companyRuns = batches.filter((batch) =>
+      company.runIds.includes(batch.run_id),
+    );
+    const selectedRunIds = company.runIds.slice(0, 2);
+
+    if (selectedRunIds.length < 2) {
+      throw new Error(
+        `Company "${companyId}" does not have enough runs to compare.`,
+      );
+    }
+
+    setSelectedCompanyId(companyId);
+    setSelectedComparisonRunIds(selectedRunIds);
+  };
+
   return (
     <main className="page">
       <AppHeader />
@@ -176,10 +284,15 @@ function App() {
       <section className="workspace" aria-labelledby="page-title">
         <div className="page-heading">
           <p className="eyebrow">Computer vision benchmark</p>
-          <h1 id="page-title">Fish identification results</h1>
+          <h1 id="page-title">
+            {viewMode === 'comparison'
+              ? 'Compare model performance'
+              : 'Fish identification results'}
+          </h1>
           <p className="welcome-copy">
-            Review species predictions and compare reported lengths with
-            measured values.
+            {viewMode === 'comparison'
+              ? 'Evaluate multiple model runs side by side to find the best fit for your operation.'
+              : 'Review species predictions and compare reported lengths with measured values.'}
           </p>
         </div>
 
@@ -194,33 +307,46 @@ function App() {
           onRunChange={setSelectedRunId}
         />
 
-        <RunSummary
-          accuracy={accuracy}
-          correctCount={correctCount}
-          incorrectCount={incorrectCount}
-          failRate={failRate}
-          errorRate={errorRate}
-          errorCount={errorCount}
-          runPassed={accuracy >= passingAccuracyThreshold}
-          runtimeSeconds={selectedRunMetrics.runtime_seconds}
-          modelName={selectedModel.name}
-          runId={selectedRun.run_id}
-          threshold={passingAccuracyThreshold}
-          totalResults={successfulResults}
-          submissionCount={results.length}
-        />
+        {viewMode === 'comparison' ? (
+          <RunComparison
+            runs={comparisonRuns}
+            companies={mockCompanies}
+            selectedCompanyId={selectedCompanyId}
+            selectedRunIds={selectedComparisonRunIds}
+            onCompanyChange={handleCompanyChange}
+            onSelectionChange={setSelectedComparisonRunIds}
+          />
+        ) : (
+          <>
+            <RunSummary
+              accuracy={accuracy}
+              correctCount={correctCount}
+              incorrectCount={incorrectCount}
+              failRate={failRate}
+              errorRate={errorRate}
+              errorCount={errorCount}
+              runPassed={accuracy >= passingAccuracyThreshold}
+              runtimeSeconds={selectedRunMetrics.runtime_seconds}
+              modelName={selectedModel.name}
+              runId={selectedRun.run_id}
+              threshold={passingAccuracyThreshold}
+              totalResults={successfulResults}
+              submissionCount={results.length}
+            />
 
-        <LengthMetrics results={results} />
+            <LengthMetrics results={results} />
 
-        <ResultsPanels
-          viewMode={viewMode}
-          modelName={selectedModel.name}
-          runId={selectedRun.run_id}
-          results={results}
-          correctCount={correctCount}
-          incorrectCount={incorrectCount}
-          errorCount={errorCount}
-        />
+            <ResultsPanels
+              viewMode={viewMode}
+              modelName={selectedModel.name}
+              runId={selectedRun.run_id}
+              results={results}
+              correctCount={correctCount}
+              incorrectCount={incorrectCount}
+              errorCount={errorCount}
+            />
+          </>
+        )}
       </section>
 
       <AppFooter />
